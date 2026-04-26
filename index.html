@@ -1,0 +1,817 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Sonata</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400&family=Outfit:wght@300;400;500;600&display=swap');
+
+:root {
+  --ink: #1a1714;
+  --paper: #f5f0e8;
+  --cream: #ede8dc;
+  --tan: #d4cab8;
+  --warm: #b8a990;
+  --muted: #8c8070;
+  --faint: #c8c0b0;
+  --accent: #8b3a2a;
+  --accent2: #c4622d;
+  --gold: #a07830;
+  --gold-light: #e8d9b8;
+  --green: #3a6b3a;
+  --green-light: #d4e8d4;
+  --blue: #2a4a6b;
+  --blue-light: #d4e0ed;
+  --surface: rgba(255,255,255,0.6);
+  --border: rgba(0,0,0,0.1);
+  --border2: rgba(0,0,0,0.18);
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+html, body {
+  font-family: 'Outfit', sans-serif;
+  background: var(--paper);
+  color: var(--ink);
+  min-height: 100vh;
+  max-width: 480px;
+  margin: 0 auto;
+  overflow-x: hidden;
+  position: relative;
+}
+
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background:
+    radial-gradient(ellipse at 20% 10%, rgba(139,58,42,0.06) 0%, transparent 50%),
+    radial-gradient(ellipse at 80% 90%, rgba(160,120,48,0.06) 0%, transparent 50%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background-image: repeating-linear-gradient(
+    0deg, transparent, transparent 24px,
+    rgba(0,0,0,0.015) 24px, rgba(0,0,0,0.015) 25px
+  );
+  pointer-events: none;
+  z-index: 0;
+}
+
+.screen { display: none; min-height: 100vh; position: relative; z-index: 1; }
+.screen.active { display: flex; flex-direction: column; }
+
+/* SETUP */
+#s-setup { background: var(--paper); }
+
+.setup-masthead {
+  padding: 56px 28px 28px;
+  border-bottom: 1px solid var(--border);
+  position: relative; overflow: hidden;
+}
+.setup-masthead::before {
+  content: '𝄞';
+  position: absolute; right: 20px; top: 30px;
+  font-size: 100px; color: rgba(139,58,42,0.07);
+  line-height: 1; pointer-events: none;
+}
+.masthead-label { font-size: 10px; letter-spacing: 2.5px; text-transform: uppercase; color: var(--accent); font-weight: 500; margin-bottom: 8px; }
+.masthead-title { font-family: 'Cormorant Garamond', serif; font-size: 46px; font-weight: 300; line-height: 1; color: var(--ink); letter-spacing: -1px; }
+.masthead-sub { font-size: 13px; color: var(--muted); margin-top: 6px; font-weight: 300; }
+
+.setup-body { padding: 24px 24px 40px; flex: 1; }
+
+.sect { font-size: 10px; letter-spacing: 2px; text-transform: uppercase; color: var(--muted); font-weight: 500; margin-bottom: 12px; }
+
+.piece-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 28px; }
+
+.piece-card {
+  display: flex; align-items: stretch;
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 12px; cursor: pointer; overflow: hidden;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+.piece-card:hover { border-color: var(--border2); }
+.piece-card.sel { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(139,58,42,0.12); background: rgba(139,58,42,0.04); }
+.pc-stripe { width: 4px; flex-shrink: 0; background: var(--tan); transition: background 0.2s; }
+.piece-card.sel .pc-stripe { background: var(--accent); }
+.pc-body { padding: 12px 14px; flex: 1; }
+.pc-title { font-size: 14px; font-weight: 500; line-height: 1.3; margin-bottom: 2px; }
+.pc-composer { font-size: 11px; color: var(--muted); margin-bottom: 6px; }
+.pc-meta { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.pc-diff { font-size: 10px; font-weight: 500; padding: 2px 8px; border-radius: 20px; letter-spacing: 0.3px; }
+.d-int { background: var(--blue-light); color: var(--blue); }
+.d-adv { background: var(--gold-light); color: var(--gold); }
+.d-exp { background: rgba(139,58,42,0.1); color: var(--accent); }
+.pc-skills { font-size: 10px; color: var(--faint); }
+
+.chips { display: flex; gap: 7px; flex-wrap: wrap; margin-bottom: 28px; }
+.chip {
+  padding: 8px 16px; border-radius: 100px;
+  border: 1px solid var(--border); background: var(--surface);
+  font-family: 'Outfit', sans-serif; font-size: 13px; color: var(--muted);
+  cursor: pointer; transition: all 0.15s;
+}
+.chip:hover { border-color: var(--border2); color: var(--ink); }
+.chip.sel { background: var(--accent); color: white; border-color: var(--accent); }
+
+.key-block { background: var(--cream); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; margin-bottom: 8px; }
+.key-top { display: flex; align-items: center; gap: 8px; }
+.key-badge { font-size: 9px; font-weight: 600; letter-spacing: 1px; text-transform: uppercase; color: var(--accent); background: rgba(139,58,42,0.1); padding: 2px 7px; border-radius: 4px; flex-shrink: 0; }
+.key-input { flex: 1; background: none; border: none; outline: none; font-family: 'Outfit', sans-serif; font-size: 13px; color: var(--ink); }
+.key-input::placeholder { color: var(--faint); }
+.key-hint { font-size: 11px; color: var(--muted); line-height: 1.6; margin-bottom: 28px; }
+.key-hint a { color: var(--accent); text-decoration: none; }
+
+.build-btn {
+  width: 100%; padding: 15px; background: var(--accent); color: white;
+  border: none; border-radius: 12px; font-family: 'Outfit', sans-serif;
+  font-size: 15px; font-weight: 500; cursor: pointer; transition: all 0.2s;
+  box-shadow: 0 4px 16px rgba(139,58,42,0.25);
+}
+.build-btn:disabled { background: var(--tan); color: var(--muted); box-shadow: none; cursor: not-allowed; }
+.build-btn:not(:disabled):hover { background: var(--accent2); box-shadow: 0 6px 20px rgba(139,58,42,0.35); transform: translateY(-1px); }
+
+.err-box { background: rgba(139,58,42,0.08); border: 1px solid rgba(139,58,42,0.2); border-radius: 10px; padding: 12px 14px; font-size: 13px; color: var(--accent); line-height: 1.5; margin-bottom: 16px; }
+
+/* LOADING */
+#s-loading { align-items: center; justify-content: center; gap: 24px; padding: 40px; text-align: center; background: var(--paper); }
+.load-glyph { font-family: 'Cormorant Garamond', serif; font-size: 64px; color: var(--accent); animation: pulse 1.8s ease-in-out infinite; line-height: 1; }
+@keyframes pulse { 0%,100%{opacity:0.4;transform:scale(0.95)} 50%{opacity:1;transform:scale(1.05)} }
+.load-title { font-family: 'Cormorant Garamond', serif; font-size: 26px; font-weight: 400; color: var(--ink); }
+.load-msg { font-size: 13px; color: var(--muted); font-weight: 300; }
+
+/* PRACTICE */
+#s-practice { background: var(--paper); padding-bottom: 80px; }
+
+.prac-header { padding: 48px 22px 18px; background: var(--cream); border-bottom: 1px solid var(--border); }
+.ph-eyebrow { font-size: 10px; letter-spacing: 2px; text-transform: uppercase; color: var(--accent); margin-bottom: 4px; }
+.ph-title { font-family: 'Cormorant Garamond', serif; font-size: 22px; font-weight: 400; line-height: 1.2; margin-bottom: 12px; }
+.ph-row { display: flex; align-items: center; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; }
+.badge { font-size: 10px; font-weight: 500; padding: 3px 9px; border-radius: 20px; letter-spacing: 0.2px; }
+.b-day { background: var(--gold-light); color: var(--gold); }
+.b-streak { background: rgba(139,58,42,0.1); color: var(--accent); }
+.b-phase { background: var(--blue-light); color: var(--blue); }
+
+.prog-labels { display: flex; justify-content: space-between; margin-bottom: 5px; }
+.prog-lbl { font-size: 10px; color: var(--muted); letter-spacing: 0.3px; }
+.prog-pct { font-size: 10px; font-weight: 600; color: var(--accent); }
+.prog-track { height: 3px; background: var(--tan); border-radius: 3px; overflow: hidden; }
+.prog-fill { height: 100%; background: var(--accent); border-radius: 3px; transition: width 0.8s cubic-bezier(0.4,0,0.2,1); }
+
+.prac-body { padding: 20px 20px 0; }
+
+.score-banner {
+  display: flex; align-items: center; gap: 12px;
+  background: var(--blue-light); border: 1px solid rgba(42,74,107,0.2);
+  border-radius: 12px; padding: 13px 15px; margin-bottom: 18px;
+  text-decoration: none; transition: all 0.15s;
+}
+.score-banner:hover { border-color: var(--blue); }
+.score-icon { font-size: 22px; flex-shrink: 0; }
+.score-text { flex: 1; }
+.score-label { font-size: 10px; font-weight: 600; letter-spacing: 1px; text-transform: uppercase; color: var(--blue); margin-bottom: 2px; }
+.score-sub { font-size: 12px; color: #4a6888; }
+.score-arrow { font-size: 16px; color: var(--blue); opacity: 0.6; }
+
+.ex-section-head { display: flex; align-items: center; gap: 10px; margin: 20px 0 12px; }
+.ex-section-line { flex: 1; height: 1px; background: var(--border); }
+.ex-section-label { font-size: 10px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--muted); font-weight: 500; white-space: nowrap; }
+
+.ex-card { background: white; border: 1px solid var(--border); border-radius: 14px; margin-bottom: 12px; overflow: hidden; transition: border-color 0.15s; }
+.ex-card:hover { border-color: var(--border2); }
+
+.ex-card-header { display: flex; align-items: flex-start; padding: 14px 16px 10px; gap: 10px; }
+.ex-num-badge { width: 26px; height: 26px; border-radius: 50%; background: var(--cream); border: 1px solid var(--border); display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 600; color: var(--muted); flex-shrink: 0; margin-top: 1px; }
+.ex-card.technique .ex-num-badge { background: rgba(42,74,107,0.08); color: var(--blue); border-color: rgba(42,74,107,0.15); }
+.ex-card.score-work .ex-num-badge { background: rgba(139,58,42,0.08); color: var(--accent); border-color: rgba(139,58,42,0.15); }
+
+.ex-header-text { flex: 1; min-width: 0; }
+.ex-type-label { font-size: 9px; font-weight: 600; letter-spacing: 1.2px; text-transform: uppercase; margin-bottom: 3px; }
+.technique .ex-type-label { color: var(--blue); }
+.score-work .ex-type-label { color: var(--accent); }
+.ex-title { font-size: 14px; font-weight: 500; line-height: 1.3; }
+.ex-dur { font-size: 11px; color: var(--muted); background: var(--cream); padding: 3px 9px; border-radius: 20px; flex-shrink: 0; margin-top: 2px; white-space: nowrap; }
+
+.ex-body { padding: 0 16px 14px 52px; }
+.ex-instruction { font-size: 13px; color: #4a4540; line-height: 1.7; margin-bottom: 10px; }
+.ex-tip { background: var(--cream); border-radius: 8px; padding: 8px 12px; font-size: 12px; color: var(--muted); line-height: 1.5; border-left: 2px solid var(--tan); }
+.ex-tip b { color: var(--ink); font-weight: 500; }
+.ex-drill { background: var(--blue-light); border-radius: 8px; padding: 10px 12px; font-size: 12px; color: var(--blue); line-height: 1.6; margin-top: 8px; }
+.ex-drill b { font-weight: 600; display: block; margin-bottom: 3px; font-size: 10px; letter-spacing: 0.5px; text-transform: uppercase; }
+
+.action-area { padding: 16px 20px 20px; display: flex; flex-direction: column; gap: 8px; }
+.done-btn { padding: 15px; background: var(--green); color: white; border: none; border-radius: 12px; font-family: 'Outfit', sans-serif; font-size: 15px; font-weight: 500; cursor: pointer; transition: all 0.15s; box-shadow: 0 3px 12px rgba(58,107,58,0.25); }
+.done-btn:disabled { opacity: 0.4; cursor: not-allowed; box-shadow: none; }
+.done-btn:not(:disabled):hover { opacity: 0.9; transform: translateY(-1px); }
+.sec-btn { padding: 13px; background: var(--cream); border: 1px solid var(--border); border-radius: 12px; font-family: 'Outfit', sans-serif; font-size: 13px; color: var(--muted); cursor: pointer; transition: all 0.15s; }
+.sec-btn:hover { border-color: var(--border2); color: var(--ink); }
+
+/* BOTTOM NAV */
+.bottom-nav {
+  position: fixed; bottom: 0; left: 50%; transform: translateX(-50%);
+  width: 100%; max-width: 480px;
+  background: rgba(245,240,232,0.94); backdrop-filter: blur(16px);
+  border-top: 1px solid var(--border); display: flex;
+  padding: 8px 0 20px; z-index: 100;
+}
+.nav-btn { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 6px 4px; border: none; background: none; cursor: pointer; font-family: 'Outfit', sans-serif; font-size: 10px; font-weight: 500; color: var(--faint); letter-spacing: 0.3px; transition: color 0.15s; }
+.nav-btn.active { color: var(--accent); }
+.nav-icon { font-size: 20px; line-height: 1; }
+
+/* INNER PAGES */
+.inner-screen { padding: 0; background: var(--paper); }
+.inner-body { padding: 52px 22px 100px; flex: 1; overflow-y: auto; }
+.inner-title { font-family: 'Cormorant Garamond', serif; font-size: 32px; font-weight: 300; margin-bottom: 28px; line-height: 1; }
+
+.week-row { display: grid; grid-template-columns: repeat(7,1fr); gap: 5px; margin-bottom: 28px; }
+.wday { aspect-ratio: 1; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 500; }
+.wday.done { background: var(--green-light); color: var(--green); }
+.wday.today { background: var(--accent); color: white; }
+.wday.future { border: 1px dashed var(--border2); color: var(--faint); }
+
+.stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 24px; }
+.stat-card { background: white; border: 1px solid var(--border); border-radius: 12px; padding: 14px; }
+.stat-lbl { font-size: 10px; letter-spacing: 0.8px; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; }
+.stat-val { font-size: 28px; font-weight: 300; line-height: 1; }
+.sv-accent { color: var(--accent); }
+.sv-green { color: var(--green); }
+
+.ms-item { display: flex; gap: 14px; padding: 14px 0; border-bottom: 1px solid var(--border); }
+.ms-item:last-child { border-bottom: none; }
+.ms-orb { width: 30px; height: 30px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 12px; flex-shrink: 0; margin-top: 1px; }
+.mo-done { background: var(--green-light); color: var(--green); }
+.mo-next { background: rgba(139,58,42,0.1); color: var(--accent); border: 1.5px solid var(--accent); }
+.mo-lock { background: var(--cream); color: var(--faint); }
+.ms-body { flex: 1; }
+.ms-title { font-size: 14px; font-weight: 500; margin-bottom: 3px; }
+.ms-desc { font-size: 12px; color: var(--muted); line-height: 1.5; margin-bottom: 5px; }
+.ms-week { font-size: 10px; letter-spacing: 0.8px; text-transform: uppercase; color: var(--accent); }
+
+.sf-block { background: white; border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; margin-bottom: 10px; }
+.sf-lbl { font-size: 9px; font-weight: 600; letter-spacing: 1.5px; text-transform: uppercase; color: var(--accent); margin-bottom: 6px; }
+.sf-input { width: 100%; background: none; border: none; outline: none; font-family: 'Outfit', sans-serif; font-size: 14px; color: var(--ink); }
+.sf-input::placeholder { color: var(--faint); }
+.sf-val { font-size: 14px; color: var(--muted); }
+.sf-hint { font-size: 11px; color: var(--faint); margin-top: 5px; line-height: 1.5; }
+.sf-hint a { color: var(--accent); text-decoration: none; }
+.save-btn { width: 100%; padding: 13px; background: var(--accent); color: white; border: none; border-radius: 12px; font-family: 'Outfit', sans-serif; font-size: 14px; font-weight: 500; cursor: pointer; margin-top: 4px; transition: opacity 0.15s; }
+.save-btn:hover { opacity: 0.9; }
+.reset-btn { width: 100%; padding: 13px; margin-top: 20px; background: rgba(139,58,42,0.06); color: var(--accent); border: 1px solid rgba(139,58,42,0.2); border-radius: 12px; font-family: 'Outfit', sans-serif; font-size: 14px; cursor: pointer; transition: all 0.15s; }
+.reset-btn:hover { background: rgba(139,58,42,0.12); }
+
+/* COMPLETE */
+#s-complete { align-items: center; justify-content: center; padding: 40px 28px; text-align: center; background: var(--paper); }
+.complete-emblem { width: 90px; height: 90px; border-radius: 50%; background: var(--green-light); border: 1px solid rgba(58,107,58,0.3); display: flex; align-items: center; justify-content: center; font-size: 40px; margin: 0 auto 24px; }
+.complete-title { font-family: 'Cormorant Garamond', serif; font-size: 32px; font-weight: 300; margin-bottom: 10px; }
+.complete-sub { font-size: 14px; color: var(--muted); line-height: 1.7; max-width: 300px; margin: 0 auto 32px; font-weight: 300; }
+.next-btn { width: 100%; max-width: 320px; padding: 15px; background: var(--accent); color: white; border: none; border-radius: 12px; font-family: 'Outfit', sans-serif; font-size: 15px; font-weight: 500; cursor: pointer; transition: all 0.2s; box-shadow: 0 4px 16px rgba(139,58,42,0.25); }
+.next-btn:hover { background: var(--accent2); transform: translateY(-1px); }
+
+/* PRINT */
+@media print {
+  body { background: white; color: black; max-width: 100%; }
+  body::before, body::after { display: none; }
+  .bottom-nav, .done-btn, .sec-btn, .prac-header, .score-banner { display: none !important; }
+  .prac-body { padding: 20px; }
+  .ex-section-head { margin: 16px 0 10px; }
+  .ex-card { border: 1px solid #ccc; background: white; page-break-inside: avoid; margin-bottom: 14px; }
+  .ex-body { padding: 0 12px 12px 12px; }
+  .ex-tip { border-left: 2px solid #aaa; background: #f5f5f5; color: #444; }
+  .ex-drill { background: #eef3f8; color: #2a4a6b; }
+  .inner-screen, #s-complete, #s-loading, #s-setup { display: none !important; }
+  #s-practice { display: flex !important; min-height: auto; }
+}
+</style>
+</head>
+<body>
+
+<!-- SETUP -->
+<div class="screen active" id="s-setup">
+  <div class="setup-masthead">
+    <div class="masthead-label">Piano Learning</div>
+    <div class="masthead-title">Sonata</div>
+    <div class="masthead-sub">Daily technique drills + score work, structured toward a full performance</div>
+  </div>
+  <div class="setup-body">
+    <div id="setup-err"></div>
+
+    <div class="sect">Choose your piece</div>
+    <div class="piece-list">
+      <div class="piece-card" onclick="selPiece(this)"
+        data-piece="Hungarian Rhapsody No. 2 in C-sharp minor, S.244/2"
+        data-composer="Franz Liszt"
+        data-imslp="https://imslp.org/wiki/Hungarian_Rhapsodies%2C_S.244_(Liszt%2C_Franz)"
+        data-imslp-label="IMSLP — Liszt: Hungarian Rhapsodies (download No. 2)">
+        <div class="pc-stripe"></div>
+        <div class="pc-body">
+          <div class="pc-title">Hungarian Rhapsody No. 2</div>
+          <div class="pc-composer">Franz Liszt</div>
+          <div class="pc-meta"><span class="pc-diff d-adv">Advanced</span><span class="pc-skills">Octaves · Double notes · Bravura</span></div>
+        </div>
+      </div>
+      <div class="piece-card" onclick="selPiece(this)"
+        data-piece="Hungarian Rhapsody No. 6 in D-flat major, S.244/6"
+        data-composer="Franz Liszt"
+        data-imslp="https://imslp.org/wiki/Hungarian_Rhapsodies%2C_S.244_(Liszt%2C_Franz)"
+        data-imslp-label="IMSLP — Liszt: Hungarian Rhapsodies (download No. 6)">
+        <div class="pc-stripe"></div>
+        <div class="pc-body">
+          <div class="pc-title">Hungarian Rhapsody No. 6</div>
+          <div class="pc-composer">Franz Liszt</div>
+          <div class="pc-meta"><span class="pc-diff d-adv">Advanced</span><span class="pc-skills">Scales · Ornamentation · Rubato</span></div>
+        </div>
+      </div>
+      <div class="piece-card" onclick="selPiece(this)"
+        data-piece="Clair de Lune from Suite bergamasque L.75, No. 3"
+        data-composer="Claude Debussy"
+        data-imslp="https://imslp.org/wiki/Suite_bergamasque_(Debussy%2C_Claude)"
+        data-imslp-label="IMSLP — Debussy: Suite bergamasque (Clair de Lune is No. 3)">
+        <div class="pc-stripe"></div>
+        <div class="pc-body">
+          <div class="pc-title">Clair de Lune</div>
+          <div class="pc-composer">Claude Debussy</div>
+          <div class="pc-meta"><span class="pc-diff d-int">Intermediate</span><span class="pc-skills">Polyrhythm · Voicing · Pedaling</span></div>
+        </div>
+      </div>
+      <div class="piece-card" onclick="selPiece(this)"
+        data-piece="Piano Sonata No. 14 Op.27 No.2 'Moonlight' — Movement III, Presto agitato"
+        data-composer="Ludwig van Beethoven"
+        data-imslp="https://imslp.org/wiki/Piano_Sonata_No.14%2C_Op.27_No.2_(Beethoven%2C_Ludwig_van)"
+        data-imslp-label="IMSLP — Beethoven: Moonlight Sonata Op.27 No.2 (go to Mvt. III)">
+        <div class="pc-stripe"></div>
+        <div class="pc-body">
+          <div class="pc-title">Moonlight Sonata, Mvt. III</div>
+          <div class="pc-composer">Ludwig van Beethoven</div>
+          <div class="pc-meta"><span class="pc-diff d-adv">Advanced</span><span class="pc-skills">Presto arpeggios · LH power · Coordination</span></div>
+        </div>
+      </div>
+      <div class="piece-card" onclick="selPiece(this)"
+        data-piece="Prelude in C Minor BWV 847 from The Well-Tempered Clavier Book I"
+        data-composer="J.S. Bach"
+        data-imslp="https://imslp.org/wiki/The_Well-Tempered_Clavier%2C_Book_1_(Bach%2C_Johann_Sebastian)"
+        data-imslp-label="IMSLP — Bach: Well-Tempered Clavier Book I (No. 2 in C minor)">
+        <div class="pc-stripe"></div>
+        <div class="pc-body">
+          <div class="pc-title">Prelude in C Minor, BWV 847</div>
+          <div class="pc-composer">J.S. Bach</div>
+          <div class="pc-meta"><span class="pc-diff d-int">Intermediate</span><span class="pc-skills">Evenness · Articulation · Baroque style</span></div>
+        </div>
+      </div>
+      <div class="piece-card" onclick="selPiece(this)"
+        data-piece="Fugue in C Minor BWV 847 (3 voices) from The Well-Tempered Clavier Book I"
+        data-composer="J.S. Bach"
+        data-imslp="https://imslp.org/wiki/The_Well-Tempered_Clavier%2C_Book_1_(Bach%2C_Johann_Sebastian)"
+        data-imslp-label="IMSLP — Bach: Well-Tempered Clavier Book I (No. 2 in C minor)">
+        <div class="pc-stripe"></div>
+        <div class="pc-body">
+          <div class="pc-title">Fugue in C Minor, BWV 847</div>
+          <div class="pc-composer">J.S. Bach</div>
+          <div class="pc-meta"><span class="pc-diff d-exp">Expert</span><span class="pc-skills">3-voice independence · Counterpoint · Subject</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="sect">Time horizon</div>
+    <div class="chips" id="chips-horizon">
+      <button class="chip" data-val="3" onclick="selChip(this,'horizon')">3 months</button>
+      <button class="chip" data-val="6" onclick="selChip(this,'horizon')">6 months</button>
+      <button class="chip" data-val="9" onclick="selChip(this,'horizon')">9 months</button>
+      <button class="chip" data-val="12" onclick="selChip(this,'horizon')">1 year</button>
+    </div>
+
+    <div class="sect">Your level</div>
+    <div class="chips" id="chips-level">
+      <button class="chip" data-val="beginner" onclick="selChip(this,'level')">Beginner</button>
+      <button class="chip" data-val="some piano experience" onclick="selChip(this,'level')">Some experience</button>
+      <button class="chip" data-val="intermediate" onclick="selChip(this,'level')">Intermediate</button>
+    </div>
+
+    <div class="sect">Groq API key (free)</div>
+    <div class="key-block">
+      <div class="key-top">
+        <span class="key-badge">gsk_</span>
+        <input class="key-input" type="password" id="key-inp" placeholder="paste your key here" oninput="onKey()">
+      </div>
+    </div>
+    <p class="key-hint">Free at <a href="https://console.groq.com" target="_blank">console.groq.com</a> → API Keys → Create. Saved only on this device.</p>
+
+    <button class="build-btn" id="build-btn" disabled onclick="startJourney()">Build my plan</button>
+  </div>
+</div>
+
+<!-- LOADING -->
+<div class="screen" id="s-loading">
+  <div class="load-glyph">♩</div>
+  <div class="load-title">Building your plan</div>
+  <div class="load-msg" id="load-msg">Analyzing the piece...</div>
+</div>
+
+<!-- PRACTICE -->
+<div class="screen" id="s-practice">
+  <div class="prac-header">
+    <div class="ph-eyebrow">Today's Practice</div>
+    <div class="ph-title" id="ph-title">—</div>
+    <div class="ph-row">
+      <span class="badge b-day" id="b-day">Day 1</span>
+      <span class="badge b-streak" id="b-streak">🔥 1 day streak</span>
+      <span class="badge b-phase" id="b-phase">Phase 1</span>
+    </div>
+    <div>
+      <div class="prog-labels">
+        <span class="prog-lbl">Progress toward full performance</span>
+        <span class="prog-pct" id="prog-pct">1%</span>
+      </div>
+      <div class="prog-track"><div class="prog-fill" id="prog-fill" style="width:1%"></div></div>
+    </div>
+  </div>
+  <div class="prac-body">
+    <div id="score-link-area"></div>
+    <div id="ex-container"></div>
+    <div class="action-area">
+      <button class="done-btn" id="done-btn" onclick="completeDay()">Mark today complete ✓</button>
+      <button class="sec-btn" onclick="window.print()">🖨  Print today's session</button>
+    </div>
+  </div>
+  <nav class="bottom-nav">
+    <button class="nav-btn active" id="nav-today" onclick="showTab('practice')"><span class="nav-icon">♪</span>Today</button>
+    <button class="nav-btn" id="nav-cal" onclick="showTab('calendar')"><span class="nav-icon">▦</span>Calendar</button>
+    <button class="nav-btn" id="nav-ms" onclick="showTab('milestones')"><span class="nav-icon">◎</span>Goals</button>
+    <button class="nav-btn" id="nav-set" onclick="showTab('settings')"><span class="nav-icon">⚙</span>Settings</button>
+  </nav>
+</div>
+
+<!-- CALENDAR -->
+<div class="screen inner-screen" id="s-calendar">
+  <div class="inner-body">
+    <div class="inner-title">Your streak</div>
+    <div class="sect">This week</div>
+    <div class="week-row" id="week-grid"></div>
+    <div class="sect">Stats</div>
+    <div class="stat-grid">
+      <div class="stat-card"><div class="stat-lbl">Streak</div><div class="stat-val sv-accent" id="st-streak">—</div></div>
+      <div class="stat-card"><div class="stat-lbl">Days done</div><div class="stat-val sv-green" id="st-done">—</div></div>
+      <div class="stat-card"><div class="stat-lbl">Days left</div><div class="stat-val" id="st-left">—</div></div>
+      <div class="stat-card"><div class="stat-lbl">Pace</div><div class="stat-val sv-green" style="font-size:18px">On track</div></div>
+    </div>
+  </div>
+  <nav class="bottom-nav">
+    <button class="nav-btn" onclick="showTab('practice')"><span class="nav-icon">♪</span>Today</button>
+    <button class="nav-btn active" onclick="showTab('calendar')"><span class="nav-icon">▦</span>Calendar</button>
+    <button class="nav-btn" onclick="showTab('milestones')"><span class="nav-icon">◎</span>Goals</button>
+    <button class="nav-btn" onclick="showTab('settings')"><span class="nav-icon">⚙</span>Settings</button>
+  </nav>
+</div>
+
+<!-- MILESTONES -->
+<div class="screen inner-screen" id="s-milestones">
+  <div class="inner-body">
+    <div class="inner-title">Milestones</div>
+    <div id="ms-list"></div>
+  </div>
+  <nav class="bottom-nav">
+    <button class="nav-btn" onclick="showTab('practice')"><span class="nav-icon">♪</span>Today</button>
+    <button class="nav-btn" onclick="showTab('calendar')"><span class="nav-icon">▦</span>Calendar</button>
+    <button class="nav-btn active" onclick="showTab('milestones')"><span class="nav-icon">◎</span>Goals</button>
+    <button class="nav-btn" onclick="showTab('settings')"><span class="nav-icon">⚙</span>Settings</button>
+  </nav>
+</div>
+
+<!-- SETTINGS -->
+<div class="screen inner-screen" id="s-settings">
+  <div class="inner-body">
+    <div class="inner-title">Settings</div>
+    <div class="sect">API key</div>
+    <div class="sf-block">
+      <div class="sf-lbl">Groq API Key</div>
+      <input class="sf-input" type="password" id="set-key" placeholder="gsk_...">
+      <div class="sf-hint">Free at <a href="https://console.groq.com" target="_blank">console.groq.com</a></div>
+    </div>
+    <button class="save-btn" onclick="saveKey()">Save key</button>
+    <div class="sect" style="margin-top:28px">Current plan</div>
+    <div class="sf-block"><div class="sf-lbl">Piece</div><div class="sf-val" id="set-piece">—</div></div>
+    <div class="sf-block"><div class="sf-lbl">Progress</div><div class="sf-val" id="set-prog">—</div></div>
+    <button class="reset-btn" onclick="resetApp()">Reset &amp; start over</button>
+  </div>
+  <nav class="bottom-nav">
+    <button class="nav-btn" onclick="showTab('practice')"><span class="nav-icon">♪</span>Today</button>
+    <button class="nav-btn" onclick="showTab('calendar')"><span class="nav-icon">▦</span>Calendar</button>
+    <button class="nav-btn" onclick="showTab('milestones')"><span class="nav-icon">◎</span>Goals</button>
+    <button class="nav-btn active" onclick="showTab('settings')"><span class="nav-icon">⚙</span>Settings</button>
+  </nav>
+</div>
+
+<!-- COMPLETE -->
+<div class="screen" id="s-complete">
+  <div class="complete-emblem">✓</div>
+  <div class="complete-title">Session complete</div>
+  <div class="complete-sub" id="comp-sub">Come back tomorrow to keep your streak alive.</div>
+  <button class="next-btn" onclick="loadNextDay()">See tomorrow's session →</button>
+</div>
+
+<script>
+const SK = 'sonata_v2';
+let st = { piece:null, composer:null, months:null, level:null, imslp:null, imslpLabel:null, day:1, streak:1, doneDays:[], curriculum:null, milestones:[], apiKey:'' };
+
+function save() { try { localStorage.setItem(SK, JSON.stringify(st)); } catch(e){} }
+function load() { try { const r = localStorage.getItem(SK); if(r) st = {...st,...JSON.parse(r)}; } catch(e){} }
+
+window.onload = () => {
+  load();
+  if (st.curriculum && st.piece) { renderPractice(); show('s-practice'); setNav('nav-today'); }
+  else { show('s-setup'); if (st.apiKey) document.getElementById('key-inp').placeholder = 'key saved ✓'; }
+  document.getElementById('set-key').value = st.apiKey || '';
+};
+
+function selPiece(el) {
+  document.querySelectorAll('.piece-card').forEach(c => c.classList.remove('sel'));
+  el.classList.add('sel');
+  st.piece = el.dataset.piece; st.composer = el.dataset.composer;
+  st.imslp = el.dataset.imslp; st.imslpLabel = el.dataset.imslpLabel;
+  checkReady();
+}
+
+function selChip(el, group) {
+  document.querySelectorAll(`#chips-${group} .chip`).forEach(c => c.classList.remove('sel'));
+  el.classList.add('sel');
+  if (group === 'horizon') st.months = parseInt(el.dataset.val);
+  if (group === 'level') st.level = el.dataset.val;
+  checkReady();
+}
+
+function onKey() {
+  const v = document.getElementById('key-inp').value.trim();
+  st.apiKey = v ? 'gsk_' + v : '';
+  checkReady();
+}
+
+function checkReady() {
+  document.getElementById('build-btn').disabled = !(st.piece && st.months && st.level && st.apiKey && st.apiKey.length > 10);
+}
+
+async function groq(prompt, maxTok = 1800) {
+  const r = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + st.apiKey },
+    body: JSON.stringify({
+      model: 'llama-3.3-70b-versatile', max_tokens: maxTok, temperature: 0.35,
+      messages: [{ role: 'user', content: prompt }]
+    })
+  });
+  if (!r.ok) { const e = await r.json().catch(()=>{}); throw new Error(e?.error?.message || 'Groq error ' + r.status); }
+  return (await r.json()).choices[0].message.content;
+}
+
+function parseJSON(raw) {
+  const s = raw.replace(/```json|```/g,'').trim();
+  return JSON.parse(s.slice(s.indexOf('{'), s.lastIndexOf('}')+1));
+}
+
+async function startJourney() {
+  const v = document.getElementById('key-inp').value.trim();
+  if (v) st.apiKey = 'gsk_' + v;
+  save(); show('s-loading');
+  const msgs = ['Analyzing the piece...','Mapping technique requirements...','Planning curriculum...','Writing Day 1 exercises...'];
+  let mi = 0;
+  const el = document.getElementById('load-msg');
+  const t = setInterval(() => { if(mi < msgs.length) el.textContent = msgs[mi++]; }, 2200);
+  try {
+    const raw = await groq(buildCurriculumPrompt(), 2000);
+    clearInterval(t);
+    const parsed = parseJSON(raw);
+    st.curriculum = parsed; st.milestones = parsed.milestones || [];
+    st.day = 1; st.streak = 1; st.doneDays = [1];
+    save(); renderPractice(); show('s-practice'); setNav('nav-today');
+  } catch(e) {
+    clearInterval(t); show('s-setup');
+    document.getElementById('setup-err').innerHTML = `<div class="err-box">❌ ${e.message} — check your Groq key and try again.</div>`;
+  }
+}
+
+function buildCurriculumPrompt() {
+  return `You are a conservatory-trained piano pedagogue with 20 years of teaching experience.
+
+Design a complete curriculum for a ${st.level} pianist to fully learn and perform "${st.piece}" by ${st.composer} in ${st.months} months. By the final day the student will perform the entire piece.
+
+Each practice day has TWO layers:
+1. TECHNIQUE EXERCISES — isolated drills targeting specific physical skills this piece demands. No score needed. Specific notes, fingerings, BPM, repetitions.
+2. SCORE EXERCISES — structured work directly in the score (IMSLP PDF), citing exact measure numbers.
+
+Return ONLY valid JSON with no markdown:
+{
+  "phases": [{"name":"Foundation","weeks":"1-4","goal":"Brief goal"}],
+  "milestones": [{"title":"Milestone name","description":"What student can do","week":4}],
+  "day1": {
+    "phase": "Phase 1 — Foundation",
+    "technique_exercises": [
+      {
+        "title": "Drill name",
+        "duration": "10 min",
+        "instruction": "2-3 sentences. Extremely specific: exact notes, hand position, BPM (e.g. ♩=60), finger numbers, what to listen for. This must directly target a skill required for ${st.piece}.",
+        "drill": "Compact pattern descriptor, e.g. 'RH: C-Eb-G-C, fingers 1-2-3-5, ♩=60, legato, 10× then LH same'",
+        "tip": "One precise pedagogical tip"
+      }
+    ],
+    "score_exercises": [
+      {
+        "title": "Score work name",
+        "duration": "15 min",
+        "measures": "mm. 1-8",
+        "instruction": "Specific instruction citing exact measures, which hand(s), what tempo, what technical focus, what to listen for in the score.",
+        "tip": "One tip for this passage"
+      }
+    ]
+  }
+}
+
+Requirements:
+- 4-5 phases: Foundation → Technique building → Assembly → Refinement → Performance
+- 6-8 milestones spread across ${st.months} months; LAST milestone = "Full performance at tempo, complete piece"
+- Day 1: 2 technique exercises + 2 score exercises focused on orientation and first contact
+- Technique drills must target THIS piece's specific demands (e.g. for Liszt: rapid octave endurance, chromatic double-thirds; for Debussy: 3-against-2 polyrhythm in C-flat major, voicing melody over accompaniment; for Bach Fugue: singing subject in isolation, tracking voice entries; for Beethoven Mvt III: ascending arpeggio speed, LH-RH synchronization at presto)
+- Score exercises: cite real measure numbers from the published score
+- Be maximally specific — vague instructions are useless to a student`;
+}
+
+function renderPractice() {
+  const c = st.curriculum;
+  const short = (st.piece||'').split('—')[0].split(',')[0].split(' from')[0].trim();
+  document.getElementById('ph-title').textContent = short;
+  document.getElementById('b-day').textContent = 'Day ' + st.day;
+  document.getElementById('b-streak').textContent = '🔥 ' + st.streak + ' day streak';
+  document.getElementById('b-phase').textContent = (c.day1||{}).phase || 'Phase 1';
+  const total = st.months * 30;
+  const pct = Math.max(1, Math.round(st.day/total*100));
+  document.getElementById('prog-pct').textContent = pct + '%';
+  document.getElementById('prog-fill').style.width = pct + '%';
+
+  document.getElementById('score-link-area').innerHTML = st.imslp ? `
+    <a class="score-banner" href="${st.imslp}" target="_blank">
+      <div class="score-icon">📄</div>
+      <div class="score-text">
+        <div class="score-label">Free Score — IMSLP</div>
+        <div class="score-sub">${st.imslpLabel}</div>
+      </div>
+      <div class="score-arrow">↗</div>
+    </a>` : '';
+
+  const cont = document.getElementById('ex-container');
+  cont.innerHTML = '';
+  const d = c.day1 || {};
+
+  if ((d.technique_exercises||[]).length) {
+    cont.innerHTML += sectionHead('Technique Exercises — No Score Needed');
+    (d.technique_exercises||[]).forEach((ex,i) => cont.appendChild(makeCard(ex,'technique',i+1,false)));
+  }
+  if ((d.score_exercises||[]).length) {
+    cont.innerHTML += sectionHead('Score Work — Open Your IMSLP PDF');
+    (d.score_exercises||[]).forEach((ex,i) => cont.appendChild(makeCard(ex,'score-work',i+1,true)));
+  }
+
+  document.getElementById('done-btn').disabled = false;
+  renderCalendar(); renderMilestones(); renderStats(); renderSettings();
+}
+
+function sectionHead(label) {
+  return `<div class="ex-section-head"><div class="ex-section-line"></div><div class="ex-section-label">${label}</div><div class="ex-section-line"></div></div>`;
+}
+
+function makeCard(ex, type, num, isScore) {
+  const div = document.createElement('div');
+  div.className = 'ex-card ' + type;
+  const typeLabel = isScore ? 'Score Work' : 'Technique';
+  const measures = (isScore && ex.measures) ? ` <span style="opacity:0.65;font-size:11px">(${ex.measures})</span>` : '';
+  div.innerHTML = `
+    <div class="ex-card-header">
+      <div class="ex-num-badge">${num}</div>
+      <div class="ex-header-text">
+        <div class="ex-type-label">${typeLabel}</div>
+        <div class="ex-title">${ex.title}${measures}</div>
+      </div>
+      <div class="ex-dur">${ex.duration}</div>
+    </div>
+    <div class="ex-body">
+      <div class="ex-instruction">${ex.instruction}</div>
+      ${ex.drill ? `<div class="ex-drill"><b>Practice pattern</b>${ex.drill}</div>` : ''}
+      ${ex.tip ? `<div class="ex-tip"><b>Tip:</b> ${ex.tip}</div>` : ''}
+    </div>`;
+  return div;
+}
+
+function renderCalendar() {
+  const labels = ['M','T','W','T','F','S','S'];
+  const g = document.getElementById('week-grid'); g.innerHTML = '';
+  labels.forEach((l,i) => {
+    const d = document.createElement('div'); d.className = 'wday';
+    if (i < st.day-1) d.classList.add('done');
+    else if (i === st.day-1) d.classList.add('today');
+    else d.classList.add('future');
+    d.textContent = l; g.appendChild(d);
+  });
+}
+
+function renderMilestones() {
+  const list = document.getElementById('ms-list'); list.innerHTML = '';
+  const curWeek = Math.ceil(st.day/7);
+  (st.milestones||[]).forEach(ms => {
+    const d = document.createElement('div'); d.className = 'ms-item';
+    let cls = 'mo-lock', sym = '○';
+    if (ms.week < curWeek) { cls = 'mo-done'; sym = '✓'; }
+    else if (ms.week === curWeek) { cls = 'mo-next'; sym = '→'; }
+    d.innerHTML = `<div class="ms-orb ${cls}">${sym}</div><div class="ms-body"><div class="ms-title">${ms.title}</div><div class="ms-desc">${ms.description}</div><div class="ms-week">Week ${ms.week}</div></div>`;
+    list.appendChild(d);
+  });
+}
+
+function renderStats() {
+  const total = st.months*30;
+  document.getElementById('st-streak').textContent = st.streak;
+  document.getElementById('st-done').textContent = st.doneDays.length;
+  document.getElementById('st-left').textContent = Math.max(0,total-st.day);
+}
+
+function renderSettings() {
+  const short = (st.piece||'—').split('—')[0].split(',')[0].split(' from')[0].trim();
+  document.getElementById('set-piece').textContent = short + (st.composer ? ' — '+st.composer : '');
+  const total = st.months*30;
+  document.getElementById('set-prog').textContent = `Day ${st.day} of ${total} (${Math.round(st.day/total*100)}%)`;
+  document.getElementById('set-key').value = st.apiKey||'';
+}
+
+function completeDay() {
+  document.getElementById('done-btn').disabled = true;
+  st.streak++;
+  document.getElementById('comp-sub').textContent = `${st.streak} day streak! Every session builds toward your full performance. See you tomorrow.`;
+  show('s-complete');
+}
+
+async function loadNextDay() {
+  st.day++; save(); show('s-loading');
+  document.getElementById('load-msg').textContent = `Generating Day ${st.day} session...`;
+  try {
+    const raw = await groq(buildDayPrompt(st.day), 1400);
+    const parsed = parseJSON(raw);
+    st.curriculum.day1 = { phase: parsed.phase, technique_exercises: parsed.technique_exercises, score_exercises: parsed.score_exercises };
+    st.doneDays.push(st.day); save(); renderPractice(); show('s-practice'); setNav('nav-today');
+  } catch(e) {
+    st.doneDays.push(st.day); save(); renderPractice(); show('s-practice'); setNav('nav-today');
+  }
+}
+
+function buildDayPrompt(day) {
+  const total = st.months*30, pct = day/total;
+  let focus = 'First contact — orientation, hands separate, opening measures, slow tempo';
+  if (pct > 0.85) focus = 'Final polish — full piece at performance tempo, consistency, stamina';
+  else if (pct > 0.65) focus = 'Performance preparation — full run-throughs, dynamics, character';
+  else if (pct > 0.45) focus = 'Refinement — musical expression, phrasing, joining all sections';
+  else if (pct > 0.25) focus = 'Assembly — hands together, connecting sections, difficult passages';
+  else if (pct > 0.1) focus = 'Building — expanding to new measures, targeted technique work';
+
+  return `Piano teacher generating Day ${day} of ${total} for a ${st.level} student learning "${st.piece}" by ${st.composer}. ${Math.round(pct*100)}% through the plan. Focus: ${focus}.
+
+Return ONLY valid JSON:
+{
+  "phase": "Phase name",
+  "technique_exercises": [
+    {"title":"name","duration":"X min","instruction":"Highly specific 2-3 sentences with exact notes, fingering, BPM, repetitions. Must target a skill needed for this exact piece at this stage.","drill":"compact pattern","tip":"one tip"}
+  ],
+  "score_exercises": [
+    {"title":"name","duration":"X min","measures":"mm. X-Y","instruction":"Specific instruction with exact measure numbers, hands, tempo, focus.","tip":"one tip"}
+  ]
+}
+
+2 technique + 2 score exercises. Progress logically from Day ${day-1}. Reference real measure numbers. Be highly specific to "${st.piece}".`;
+}
+
+function show(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+function showTab(tab) {
+  const map = {practice:'s-practice',calendar:'s-calendar',milestones:'s-milestones',settings:'s-settings'};
+  const nav = {practice:'nav-today',calendar:'nav-cal',milestones:'nav-ms',settings:'nav-set'};
+  show(map[tab]); setNav(nav[tab]);
+  if (tab==='calendar') { renderCalendar(); renderStats(); }
+  if (tab==='milestones') renderMilestones();
+  if (tab==='settings') renderSettings();
+}
+
+function setNav(activeId) {
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.id===activeId));
+}
+
+function saveKey() { st.apiKey = document.getElementById('set-key').value.trim(); save(); alert('Key saved.'); }
+
+function resetApp() {
+  if (confirm('Reset all progress and start a new piece?')) { localStorage.removeItem(SK); location.reload(); }
+}
+</script>
+</body>
+</html>
